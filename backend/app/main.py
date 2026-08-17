@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.retrieval.dense_retriever import DenseRetriever
 from pathlib import Path
 from contextlib import asynccontextmanager
 
@@ -40,6 +41,15 @@ async def lifespan(app: FastAPI):
         load_database_schema()
 
     qdrant_service = QdrantService()
+
+    dense_retriever = DenseRetriever(
+        qdrant_service=qdrant_service
+    )
+
+    rag_service = RagService(
+        dense_retriever=dense_retriever
+    )
+
     qdrant_service.connect()
     qdrant_service.ensure_collection()
 
@@ -60,7 +70,6 @@ async def lifespan(app: FastAPI):
         minio_service=minio_service,
     )
     auth_service = AuthService(database_service=database_service)
-    rag_service = RagService(qdrant_service=qdrant_service)
     agent_graph = OmniBrainGraph(rag_service=rag_service)
     query_engine_service = QueryEngineService(database_service=database_service)
     chat_service = ChatService(

@@ -7,11 +7,11 @@ from langchain_groq import ChatGroq
 
 from app.core.app_config import settings
 from app.services.guardrail_service import RetrievalGuardrail
-from app.services.qdrant_service import QdrantService
+from app.retrieval.dense_retriever import DenseRetriever
 
 class RagService:
-    def __init__(self, qdrant_service: QdrantService) -> None:
-        self.qdrant_service = qdrant_service
+    def __init__(self, dense_retriever: DenseRetriever) -> None:
+        self.dense_retriever = dense_retriever
         self.model = ChatGroq(
             model=settings.groq_model,
             api_key=settings.groq_api_key,
@@ -35,12 +35,12 @@ class RagService:
         return "\n\n".join(sections)
 
     def answer(self, *, question: str, user_id: str, document_id: str | None = None) -> dict[str, Any]:
-        results = self.qdrant_service.search(question, user_id=user_id, document_id=document_id)
+        results = self.dense_retriever.search(question, user_id=user_id, document_id=document_id)
         retrieval_attempts = 1
 
         if not RetrievalGuardrail.is_relevant(results):
             rewritten_query = RetrievalGuardrail.rewrite_query(question)
-            results = self.qdrant_service.search(
+            results = self.dense_retriever.search(
                 rewritten_query,
                 user_id=user_id,
                 document_id=document_id,
