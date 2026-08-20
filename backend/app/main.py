@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from app.retrieval.keyword_retriever import KeywordRetriever
+from app.retrieval.hybrid_retriever import HybridRetriever
+from app.retrieval.reranker import Reranker
 from app.retrieval.dense_retriever import DenseRetriever
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -43,12 +46,24 @@ async def lifespan(app: FastAPI):
     qdrant_service = QdrantService()
 
     dense_retriever = DenseRetriever(
-        qdrant_service=qdrant_service
-    )
+         qdrant_service=qdrant_service
+        )
+
+    keyword_retriever = KeywordRetriever()
+
+    hybrid_retriever = HybridRetriever(
+         keyword_retriever=keyword_retriever,
+         dense_retriever=dense_retriever,
+        )
+
+    reranker = Reranker(
+         top_k=5,
+        )
 
     rag_service = RagService(
-        dense_retriever=dense_retriever
-    )
+         hybrid_retriever=hybrid_retriever,
+         reranker=reranker,
+        )
 
     qdrant_service.connect()
     qdrant_service.ensure_collection()

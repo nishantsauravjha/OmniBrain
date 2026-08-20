@@ -194,8 +194,18 @@ class AuthService:
             )
             session.flush()
 
-    def _build_access_token_response(self, user_id: uuid.UUID, token: str) -> dict[str, str]:
-        return {"user_id": str(user_id), "access_token": token, "token_type": "bearer"}
+    def _build_access_token_response(
+        self,
+        user_id: uuid.UUID,
+        full_name: str,
+        token: str,
+    ) -> dict[str, str]:
+        return {
+        "user_id": str(user_id),
+        "full_name": full_name,
+        "access_token": token,
+        "token_type": "bearer",
+    }
 
     def logout(self, token: str) -> None:
         _, jti = self._parse_access_token(token)
@@ -221,7 +231,11 @@ class AuthService:
             session.add(user)
             session.flush()
             token = self._generate_access_token(user.user_id, session)
-            return self._build_access_token_response(user.user_id, token)
+            return self._build_access_token_response(
+                 user.user_id,
+                 user.full_name,
+                 token,
+                 )
 
     def login(self, *, email: str, password: str) -> dict[str, str]:
         with self.database_service.transaction() as session:
@@ -233,7 +247,11 @@ class AuthService:
             except (VerifyMismatchError, VerificationError):
                 raise ValueError("Invalid credentials.")
             token = self._generate_access_token(user.user_id, session)
-            return self._build_access_token_response(user.user_id, token)
+            return self._build_access_token_response(
+                 user.user_id,
+                 user.full_name,
+                 token,
+                 )
 
     def authenticate(self, token: str) -> str:
         user_id, jti = self._parse_access_token(token)

@@ -14,17 +14,40 @@ class ChatService:
         self.query_engine_service = query_engine_service
 
     @traceable(name="omnibrain-chat-request", run_type="chain")
-    def ask(self, *, question: str, user_id: str, document_id: str | None = None,) -> dict[str, Any]:
+    def ask(
+        self,
+        *,
+        question: str,
+        user_id: str,
+        document_id: str | None = None,
+        document_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
+        normalized_document_ids = list(
+            dict.fromkeys(
+                [
+                    str(item).strip()
+                    for item in (document_ids or [])
+                    if str(item).strip()
+                ]
+                + (
+                    [document_id.strip()]
+                    if document_id and document_id.strip()
+                    else []
+                )
+            )
+        )
+
         LOGGER.info(
-            "ChatService.ask ingress: question_len=%d user_id_len=%d document_id=%s",
+            "ChatService.ask ingress: question_len=%d user_id_len=%d document_ids=%s",
             len(question or ""),
             len(user_id or ""),
-            document_id,
+            normalized_document_ids,
         )
+
         result = self.agent_graph.invoke(
             question=question,
             user_id=user_id,
-            document_id=document_id,
+            document_ids=normalized_document_ids or None,
         )
 
         LOGGER.info(
@@ -40,6 +63,7 @@ class ChatService:
                     question=question,
                     user_id=user_id,
                     document_id=document_id,
+                    document_ids=normalized_document_ids or None,
                     result=result,
                 )
             except Exception as exc:

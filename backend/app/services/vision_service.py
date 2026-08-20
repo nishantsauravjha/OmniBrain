@@ -84,21 +84,43 @@ class VisionService:
             dict[str, Any]
         ] = []
 
-        for image in images:
-            context.append(
-                {
-                    "type": "image",
-                    **image,
-                }
-            )
+        question_lower = question.lower()
 
-        for table in tables:
-            context.append(
-                {
-                    "type": "table",
-                    **table,
-                }
-            )
+        table_question = any(
+            keyword in question_lower
+            for keyword in [
+                "table",
+                "confusion matrix",
+                "row",
+                "column",
+                "tabular",
+            ]
+        )
+
+        if table_question:
+            for table in tables:
+                context.append(
+                    {
+                        "type": "table",
+                        **table,
+                    }
+                )
+        else:
+            for image in images:
+                context.append(
+                    {
+                        "type": "image",
+                        **image,
+                    }
+                )
+
+            for table in tables:
+                context.append(
+                    {
+                        "type": "table",
+                        **table,
+                    }
+                )
 
         if not context:
             page_suffix = (
@@ -223,7 +245,7 @@ class VisionService:
             p.page_number,
             i.image_index
 
-        LIMIT 20
+        LIMIT 6
         """
 
         with (
@@ -299,7 +321,7 @@ class VisionService:
             p.page_number,
             t.table_index
 
-        LIMIT 20
+        LIMIT 6
         """
 
         with (
@@ -435,9 +457,7 @@ class VisionService:
                             )
                         ),
                         "ocr_text": (
-                            item.get(
-                                "ocr_text"
-                            )
+                            (item.get("ocr_text") or "")[:1000]
                         ),
                         "width_px": (
                             item.get(
@@ -492,9 +512,7 @@ class VisionService:
                             )
                         ),
                         "summary": (
-                            item.get(
-                                "table_summary"
-                            )
+                            (item.get("table_summary") or "")[:1500]
                         ),
                     }
                 )
@@ -572,7 +590,7 @@ Visual metadata:
                     },
                 ],
                 temperature=0.1,
-                max_tokens=700,
+                max_tokens=500,
             )
         )
 

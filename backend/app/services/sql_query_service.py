@@ -503,7 +503,7 @@ Rows:
                     },
                 ],
                 temperature=0.1,
-                max_tokens=700,
+                max_tokens=500,
             )
         )
 

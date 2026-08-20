@@ -3,7 +3,11 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from app.dependencies import get_authenticated_user_id, get_auth_service, get_document_service
-from app.models.schemas import OwnerAssignmentRequest, UploadResponse
+from app.models.schemas import (
+    DocumentListResponse,
+    OwnerAssignmentRequest,
+    UploadResponse,
+)
 from app.services.document_service import DocumentAuthorizationError, DocumentService
 from app.services.auth_service import AuthService
 
@@ -20,6 +24,25 @@ async def upload_document(file: UploadFile = File(...), user_id: str = Depends(g
 
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Document processing failed: {exc}") from exc
+
+
+@router.get(
+    "/documents",
+    operation_id="list_documents",
+    response_model=DocumentListResponse,
+)
+def list_documents(
+    user_id: str = Depends(get_authenticated_user_id),
+    document_service: DocumentService = Depends(get_document_service),
+) -> DocumentListResponse:
+    try:
+        documents = document_service.get_user_documents(user_id=user_id)
+        return DocumentListResponse(documents=documents)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Document listing failed: {exc}",
+        ) from exc
 
 
 @router.delete("/{document_id}", operation_id="delete_document")

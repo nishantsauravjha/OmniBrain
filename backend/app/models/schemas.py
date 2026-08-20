@@ -13,6 +13,7 @@ AgentRoute = Literal[
     "search_agent",
     "vision_agent",
     "sql_agent",
+    "general_agent",
     "end",
 ]
 
@@ -99,6 +100,20 @@ class UploadResponse(BaseModel):
 
     document_type: str | None = None
 
+class DocumentListItem(BaseModel):
+    document_id: str
+    filename: str
+    document_title: str
+    processing_status: str
+    page_count: int = Field(default=0, ge=0)
+    chunk_count: int = Field(default=0, ge=0)
+    image_count: int = Field(default=0, ge=0)
+    table_count: int = Field(default=0, ge=0)
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentListItem] = Field(default_factory=list)
+
 # ============================================================
 # Chat Request
 # ============================================================
@@ -126,9 +141,18 @@ class ChatRequest(BaseModel):
     document_id: str | None = Field(
         default=None,
         description=(
-            "The uploaded document identifier. "
-            "It may be omitted for SQL questions "
-            "that do not depend on a document."
+            "Legacy single-document identifier. "
+            "Use document_ids for new requests."
+        ),
+    )
+
+    document_ids: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=20,
+        description=(
+            "One or more uploaded document identifiers "
+            "to use as retrieval context."
         ),
     )
 
@@ -320,12 +344,9 @@ class AuthRegisterRequest(
 
 class AuthResponse(BaseModel):
     user_id: str
-
+    full_name: str
     access_token: str
-
-    token_type: Literal[
-        "bearer"
-    ] = "bearer"
+    token_type: Literal["bearer"] = "bearer"
 
 
 # ============================================================

@@ -220,13 +220,48 @@ class QdrantService:
             uploaded += len(ids)
         return uploaded
 
-    def search(self,question: str, *, user_id: str, document_id: str | None = None,limit: int | None = None,score_threshold: float | None = None) -> list[dict[str, Any]]:
-        """Search chunks belonging to the current user/document."""
+    def search(
+        self,
+        question: str,
+        *,
+        user_id: str,
+        document_id: str | None = None,
+        document_ids: list[str] | None = None,
+        limit: int | None = None,
+        score_threshold: float | None = None,
+    ) -> list[dict[str, Any]]:
+        """Search the current user's selected document set."""
         self.ensure_collection()
-        conditions: list[models.Condition] = [models.FieldCondition(key="user_id",match=models.MatchValue(value=user_id))]
 
-        if document_id:
-            conditions.append(models.FieldCondition(key="document_id",match=models.MatchValue(value=document_id)))
+        selected_ids = list(
+            dict.fromkeys(
+                [
+                    str(item).strip()
+                    for item in (document_ids or [])
+                    if str(item).strip()
+                ]
+                + (
+                    [document_id.strip()]
+                    if document_id and document_id.strip()
+                    else []
+                )
+            )
+        )
+
+        conditions: list[models.Condition] = [
+            models.FieldCondition(
+                key="user_id",
+                match=models.MatchValue(value=user_id),
+            )
+        ]
+
+        if selected_ids:
+            conditions.append(
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchAny(any=selected_ids),
+                )
+            )
 
         response = self.get_client().query_points(
             collection_name=self.collection_name,
@@ -243,10 +278,10 @@ class QdrantService:
         )
 
         LOGGER.info(
-            "Qdrant search: question=%r user_id=%s document_id=%s results=%d scores=%s",
+            "Qdrant search: question=%r user_id=%s document_ids=%s results=%d scores=%s",
             question,
             user_id,
-            document_id,
+            selected_ids,
             len(response.points),
             [round(float(point.score), 4) for point in response.points],
       )

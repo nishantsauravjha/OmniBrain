@@ -223,14 +223,6 @@ def filename_page_label(
     Create a page label using the original filename.
 
     knowledge.pages.page_label is VARCHAR(50).
-
-    Examples:
-
-        report.pdf
-            -> report.pdf
-
-        extremely_long_report_name_.....pdf
-            -> shortened filename while keeping .pdf
     """
 
     clean_name = normalize_display_filename(
@@ -245,7 +237,6 @@ def filename_page_label(
     )
 
     suffix = path.suffix
-
     stem = path.stem
 
     # Keep extension visible.
@@ -259,6 +250,26 @@ def filename_page_label(
             MAX_PAGE_LABEL_LENGTH
             - reserved
         )
+
+        if available <= 0:
+            return clean_name[
+                :MAX_PAGE_LABEL_LENGTH
+            ]
+
+        return (
+            stem[:available]
+            + "..."
+            + suffix
+        )
+
+    return (
+        clean_name[
+            :MAX_PAGE_LABEL_LENGTH - 3
+        ]
+        + "..."
+    )
+
+
 def extract_page_text(document: fitz.Document) -> list[PageText]:
     """
     Extract text from each PDF page.
@@ -342,24 +353,6 @@ def extract_page_text(document: fitz.Document) -> list[PageText]:
             )
 
     return pages
-
-        if available <= 0:
-            return clean_name[
-                :MAX_PAGE_LABEL_LENGTH
-            ]
-
-        return (
-            stem[:available]
-            + "..."
-            + suffix
-        )
-
-    return (
-        clean_name[
-            :MAX_PAGE_LABEL_LENGTH - 3
-        ]
-        + "..."
-    )
 
 
 # ============================================================

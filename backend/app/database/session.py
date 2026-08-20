@@ -118,5 +118,3 @@ def dispose_engine() -> None:
     """
 
     engine.dispose()
-
-print(app_settings.SQLALCHEMY_DATABASE_URI)

@@ -55,11 +55,19 @@ def chat_with_document(
 
     question = request.question.strip()
     user_id = request.user_id.strip()
-    document_id = (
-        request.document_id.strip()
-        if request.document_id
-        else None
-    )
+    document_ids = [
+        str(item).strip()
+        for item in (request.document_ids or [])
+        if str(item).strip()
+    ]
+
+    # Backward compatibility with the old single-document field.
+    if request.document_id and request.document_id.strip():
+        legacy_id = request.document_id.strip()
+        if legacy_id not in document_ids:
+            document_ids.insert(0, legacy_id)
+
+    document_ids = list(dict.fromkeys(document_ids))
 
     if not question:
         raise HTTPException(
@@ -75,15 +83,15 @@ def chat_with_document(
 
     try:
         LOGGER.info(
-            "Processing chat request user_id=%s document_id=%s",
+            "Processing chat request user_id=%s document_ids=%s",
             user_id,
-            document_id,
+            document_ids,
         )
 
         result = chat_service.ask(
             question=question,
             user_id=user_id,
-            document_id=document_id,
+            document_ids=document_ids or None,
         )
 
         answer = result.get("answer")

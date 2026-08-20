@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: laukik_1705
+      POSTGRES_PASSWORD: jimmycarter
       POSTGRES_DB: omnibrain
     ports:
       - "5432:5432"

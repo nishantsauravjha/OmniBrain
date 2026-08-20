@@ -99,9 +99,7 @@ class VisionAgentNode:
 
         except Exception as exc:
             return {
-                "answer": (
-                    "Visual analysis failed."
-                ),
+                "answer": f"Visual analysis failed: {exc}",
                 "sources": [],
                 "visual_context": [],
                 "visual_type": None,

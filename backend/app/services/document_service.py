@@ -2099,6 +2099,35 @@ class DocumentService:
             )
 
     # ========================================================
+    # User document listing
+    # ========================================================
+
+    def get_user_documents(
+        self,
+        *,
+        user_id: str,
+    ) -> list[dict[str, Any]]:
+        owner_user_id = self._resolve_user_id(user_id)
+
+        with self.database_service.transaction() as session:
+            repository = DocumentRepository(session)
+            documents = repository.get_by_owner(owner_user_id)
+
+            return [
+                {
+                    "document_id": str(document.document_id),
+                    "filename": document.original_filename,
+                    "document_title": document.document_title,
+                    "processing_status": document.processing_status,
+                    "page_count": document.page_count,
+                    "chunk_count": document.chunk_count,
+                    "image_count": document.image_count,
+                    "table_count": document.table_count,
+                }
+                for document in documents
+            ]
+
+    # ========================================================
     # Delete
     # ========================================================
 

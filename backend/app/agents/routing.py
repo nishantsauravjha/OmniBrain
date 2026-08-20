@@ -59,10 +59,10 @@ SQL_TERMS = {
     "total",
     "sum",
     "count",
-    "minimum",
-    "maximum",
-    "highest",
-    "lowest",
+    "minimum value",
+    "maximum value",
+    "highest value",
+    "lowest value",
     "monthly",
     "quarterly",
     "yearly",
@@ -88,6 +88,20 @@ SQL_TERMS = {
 }
 
 
+# These indicate that the user is explicitly asking
+# about database/SQL data rather than a selected document.
+EXPLICIT_DATABASE_TERMS = {
+    "database",
+    "sql",
+    "records",
+    "rows",
+    "group by",
+    "historical data",
+    "stock price",
+    "trading volume",
+}
+
+
 def contains_any(
     question: str,
     terms: set[str],
@@ -95,7 +109,10 @@ def contains_any(
     normalized = question.lower()
 
     return any(
-        term in normalized
+        re.search(
+            rf"\b{re.escape(term.lower())}\b",
+            normalized,
+        )
         for term in terms
     )
 
@@ -139,6 +156,28 @@ def is_search_question(
         question,
         SEARCH_TERMS,
     )
+
+
+def is_explicit_database_question(
+    question: str,
+) -> bool:
+    """
+    Detect questions that clearly refer to database/SQL data.
+
+    This is intentionally stricter than is_sql_question().
+    Words such as 'average', 'total', 'minimum', etc.
+    are NOT enough by themselves when a document is selected.
+    """
+
+    normalized = question.lower()
+
+    if contains_any(
+        question,
+        EXPLICIT_DATABASE_TERMS,
+    ):
+        return True
+
+    return False
 
 
 def is_sql_question(
@@ -208,8 +247,9 @@ def deterministic_route(
     if not question:
         return "end"
 
-    # Visual interpretation has priority over generic
-    # document routing.
+    normalized = question.lower()
+
+    # ---------- Vision ----------
     if (
         document_id
         and is_vision_question(question)
@@ -220,7 +260,7 @@ def deterministic_route(
         document_id
         and contains_page_reference(question)
         and any(
-            term in question.lower()
+            term in normalized
             for term in (
                 "show",
                 "describe",
@@ -232,14 +272,42 @@ def deterministic_route(
     ):
         return "vision_agent"
 
+    # ---------- SQL ----------
     if is_sql_question(question):
         return "sql_agent"
 
+    # ---------- Strict document mode ----------
+    strict_document_phrases = (
+        "according to this",
+        "according to the document",
+        "according to the book",
+        "according to the pdf",
+        "from this document",
+        "from this book",
+        "from the uploaded document",
+        "what does the document say",
+        "what does the book say",
+    )
+
     if (
         document_id
-        and is_search_question(question)
+        and any(
+            phrase in normalized
+            for phrase in strict_document_phrases
+        )
     ):
         return "search_agent"
 
-    return None
+    # ---------- Explicit document lookup ----------
+    if (
+        document_id
+        and (
+            is_search_question(question)
+            or contains_page_reference(question)
+        )
+    ):
+        return "search_agent"
 
+    # ---------- Default behavior ----------
+    # A selected document is preferred context, not an exclusive source.
+    return "general_agent"

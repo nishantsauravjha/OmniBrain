@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from typing import Any
 
 
@@ -9,8 +11,17 @@ class RetrievalGuardrail:
     MIN_RELEVANCE_SCORE = 0.45
 
     @classmethod
-    def is_relevant(cls, results: list[dict[str, Any]]) -> bool:
-        return bool(results) and max(float(item.get("score") or 0) for item in results) >= cls.MIN_RELEVANCE_SCORE
+    def is_relevant(
+        cls,
+        results: list[dict[str, Any]],
+    ) -> bool:
+        return (
+            bool(results)
+            and max(
+                float(item.get("score") or 0)
+                for item in results
+            ) >= cls.MIN_RELEVANCE_SCORE
+        )
 
     @staticmethod
     def rewrite_query(question: str) -> str:
@@ -24,17 +35,33 @@ class RetrievalGuardrail:
     def refusal() -> str:
         return (
             "I could not find sufficiently relevant evidence in the selected document, "
-            "even after refining the search. Please rephrase the question or upload a more relevant source."
+            "even after refining the search. Please rephrase the question or upload "
+            "a more relevant source."
         )
 
     @staticmethod
     def has_citations(answer: str) -> bool:
-        return "[Source " in answer
+        return bool(
+            re.search(
+                r"(?:\[|【)\s*Source\s*\d+\s*(?:\]|】)",
+                answer,
+            )
+        )
 
     @classmethod
-    def validate_answer(cls, answer: str, source_count: int) -> str:
+    def validate_answer(
+        cls,
+        answer: str,
+        source_count: int,
+    ) -> str:
         if source_count and cls.has_citations(answer):
+            answer = re.sub(
+                r"(?:\[|【)\s*Source\s*(\d+)\s*(?:\]|】)",
+                r"[Source \1]",
+                answer,
+            )
             return answer
+
         return (
             "I retrieved document context but could not produce a cited answer. "
             "Please ask a more specific question about the selected document."

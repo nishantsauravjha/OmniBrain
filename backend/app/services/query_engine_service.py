@@ -36,7 +36,7 @@ class QueryEngineService:
     def __init__(self, database_service: DatabaseService | None = None) -> None:
         self.database_service = database_service or DatabaseService()
 
-    def persist_chat_request(self, *, question: str, user_id: str, document_id: str | None, result: dict[str, Any]) -> None:
+    def persist_chat_request(self, *, question: str, user_id: str, document_id: str | None, document_ids: list[str] | None = None, result: dict[str, Any]) -> None:
         with self.database_service.transaction() as session:
             chat_session_repo = ChatSessionRepository(session)
             conversation_turn_repo = ConversationTurnRepository(session)
@@ -108,6 +108,7 @@ class QueryEngineService:
                  is_final=True,
                  metadata_json={
                       "document_id": document_id,
+                      "document_ids": document_ids or [],
                       "sources": result.get("sources", []),
                  },
                  )
@@ -124,7 +125,10 @@ class QueryEngineService:
                     retrieval_source="LIVE",
                     candidate_count=len(sources),
                     returned_count=len(sources),
-                    metadata_json={"document_id": document_id},
+                    metadata_json={
+                        "document_id": document_id,
+                        "document_ids": document_ids or [],
+                    },
                 )
                 retrieved_context_repo.create(retrieved_context)
 
@@ -204,6 +208,7 @@ class QueryEngineService:
                     metadata_json={
                         **(feedback_payload.get("metadata") or {}),
                         "document_id": document_id,
+                        "document_ids": document_ids or [],
                     },
                 )
                 feedback_repo.create(feedback)
@@ -228,6 +233,7 @@ class QueryEngineService:
                     metadata_json={
                         **(metrics_payload.get("metadata") or {}),
                         "document_id": document_id,
+                        "document_ids": document_ids or [],
                     },
                 )
                 metrics_repo.create(metrics)

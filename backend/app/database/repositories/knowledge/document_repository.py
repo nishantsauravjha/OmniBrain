@@ -28,6 +28,17 @@ class DocumentRepository(BaseRepository[Document]):
         )
         return list(self.session.scalars(statement).all())
 
+    def get_by_owner(self, owner_user_id: str | Any) -> list[Document]:
+        statement = (
+            select(self.model)
+            .where(
+                self.model.owner_user_id == owner_user_id,
+                self.model.is_active.is_(True),
+            )
+            .order_by(self.model.created_at.desc())
+        )
+        return list(self.session.scalars(statement).all())
+
     def create_document(self, document: Document) -> Document:
         return self.create(document)
 
@@ -57,7 +68,7 @@ class DocumentRepository(BaseRepository[Document]):
             chunk_count=record["chunk_count"],
             image_count=record["image_count"],
             language_code=record["language_code"],
-            table_count=0,
+            table_count=record["table_count"],
             is_active=True,
         )
         self.create(document)
