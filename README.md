@@ -675,21 +675,30 @@ multi-modal RAG platform.
 
 # 📸 Screenshots
 
+### Authentication
+
+<img width="2934" height="1524" alt="image" src="https://github.com/user-attachments/assets/570ce4b5-ce08-4d48-9f15-3e7890de32c3" />
+
+
 ### OmniBrain Research Workspace
 
-![OmniBrain research
-workspace](docs/screenshots/omnibrain-research-workspace.png)
+<img width="2928" height="1518" alt="image" src="https://github.com/user-attachments/assets/96b1d2e6-9d04-4992-8d80-199605ea0c9d" />
+<img width="2918" height="1514" alt="image" src="https://github.com/user-attachments/assets/8469a7c2-3b1c-4816-abd5-84c070ca24cd" />
+<img width="2934" height="1546" alt="image" src="https://github.com/user-attachments/assets/4a4d279b-3174-4eab-9305-daaea9b5bed3" />
+<img width="2934" height="1534" alt="image" src="https://github.com/user-attachments/assets/fd525565-8da8-41fd-8768-a60e397d349d" />
+<img width="2932" height="1524" alt="image" src="https://github.com/user-attachments/assets/9634991d-6ca5-41ce-bfb7-8cd4fdb1d6e3" />
+
+
 
 ### Multi-document Reference Selection
 
-```{=html}
-<!-- Add screenshot here when the final multi-document UI screenshot is committed. -->
-```
+<img width="2916" height="1542" alt="image" src="https://github.com/user-attachments/assets/796c4a16-cfe6-43fa-a744-7eac98c4f665" />
+
+
 ### Agentic Answer + Sources
 
-```{=html}
-<!-- Add screenshot here when the final agent/source UI screenshot is committed. -->
-```
+<img width="2934" height="1542" alt="image" src="https://github.com/user-attachments/assets/1f277756-9ccc-4a3d-b0f1-cc7f4940101e" />
+
 
 ------------------------------------------------------------------------
 
